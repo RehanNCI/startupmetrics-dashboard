@@ -1,4 +1,4 @@
-# KeyVibe Startup Metrics Dashboard
+## KeyVibe Startup Metrics Dashboard
 
 This is a Business Intelligence dashboard for my MSc Entrepreneurship assignment, tracking the launch of KeyVibe’s personalized smart car key fobs. It’s built with HTML, CSS, and JavaScript, using localStorage to save data across page refreshes. The dashboard lets you add monthly metrics like MRR (from fob sales), new customers, churn, expenses, and cash balance, then shows them in a clean table. You can delete entries and see KPIs like Total Revenue, Average Burn Rate, Runway, and CAC, with red/green colors to flag issues (e.g., high CAC). It’s responsive, so it looks good on any screen, and shows a realistic launch with growing sales but rising costs.
 
