@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeyVibe Startup Metrics Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f9f9f9;
+        }
+        .dashboard {
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .kpi-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .kpi {
+            background: #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            min-width: 150px;
+            font-weight: bold;
+        }
+        .kpi.red {
+            background: #ffdddd;
+            color: #d32f2f;
+        }
+        .kpi.green {
+            background: #ddffdd;
+            color: #2e7d32;
+        }
+        .form-container {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1976D2;
+        }
+        .form-error {
+            color: #d32f2f;
+            display: none;
+            grid-column: 1 / -1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background: #f4f4f4;
+            font-weight: bold;
+        }
+        @media (max-width: 600px) {
+            .kpi-container {
+                flex-direction: column;
+            }
+            form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <h1>KeyVibe Startup Metrics Dashboard</h1>
+        <div class="kpi-container">
+            <div class="kpi" id="total-revenue">Total Revenue: $0</div>
+            <div class="kpi" id="avg-burn-rate">Avg Burn Rate: $0</div>
+            <div class="kpi" id="runway">Runway: 0 months</div>
+            <div class="kpi" id="cac">CAC: $0</div>
+        </div>
+        <div class="form-container">
+            <h2>Add Monthly Metrics</h2>
+            <form id="metrics-form">
+                <input type="text" id="month" placeholder="Month (e.g., Jan 2025)" required>
+                <input type="number" id="mrr" placeholder="MRR ($)" required min="0">
+                <input type="number" id="new-customers" placeholder="New Customers" required min="0">
+                <input type="number" id="churn" placeholder="Churned Customers" required min="0">
+                <input type="number" id="expenses" placeholder="Expenses ($)" required min="0">
+                <input type="number" id="cash" placeholder="Cash Balance ($)" required min="0">
+                <button type="submit">Add Entry</button>
+                <div id="form-error" class="form-error">All fields must be filled with valid numbers.</div>
+            </form>
+        </div>
+        <table id="metrics-table">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>MRR ($)</th>
+                    <th>New Customers</th>
+                    <th>Churn</th>
+                    <th>Expenses ($)</th>
+                    <th>Cash Balance ($)</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let metrics = JSON.parse(localStorage.getItem('metrics')) || [
+            { month: "Jan 2025", mrr: 5000, newCustomers: 100, churn: 5, expenses: 15000, cash: 250000 },
+            { month: "Feb 2025", mrr: 12000, newCustomers: 250, churn: 10, expenses: 25000, cash: 235000 },
+            { month: "Mar 2025", mrr: 18000, newCustomers: 350, churn: 15, expenses: 30000, cash: 215000 },
+            { month: "Apr 2025", mrr: 25000, newCustomers: 450, churn: 20, expenses: 35000, cash: 195000 },
+            { month: "May 2025", mrr: 30000, newCustomers: 500, churn: 25, expenses: 40000, cash: 175000 },
+            { month: "Jun 2025", mrr: 35000, newCustomers: 550, churn: 30, expenses: 45000, cash: 155000 },
+            { month: "Jul 2025", mrr: 40000, newCustomers: 600, churn: 35, expenses: 50000, cash: 135000 },
+            { month: "Aug 2025", mrr: 45000, newCustomers: 650, churn: 40, expenses: 55000, cash: 115000 }
+        ];
+
+        function saveMetrics() {
+            localStorage.setItem('metrics', JSON.stringify(metrics));
+        }
+
+        function updateKPIs() {
+            const totalRevenue = metrics.reduce((sum, m) => sum + m.mrr, 0);
+            const avgBurnRate = metrics.length ? metrics.reduce((sum, m) => sum + m.expenses, 0) / metrics.length : 0;
+            const runway = avgBurnRate ? (metrics[metrics.length - 1].cash / avgBurnRate).toFixed(1) : 0;
+            const totalNewCustomers = metrics.reduce((sum, m) => sum + m.newCustomers, 0);
+            const cac = totalNewCustomers ? (metrics.reduce((sum, m) => sum + m.expenses, 0) / totalNewCustomers).toFixed(0) : 0;
+
+            document.getElementById('total-revenue').innerText = `Total Revenue: $${totalRevenue}`;
+            document.getElementById('avg-burn-rate').innerText = `Avg Burn Rate: $${avgBurnRate.toFixed(0)}`;
+            document.getElementById('runway').innerText = `Runway: ${runway} months`;
+            document.getElementById('cac').innerText = `CAC: $${cac}`;
+
+            const runwayEl = document.getElementById('runway');
+            runwayEl.className = 'kpi ' + (runway < 6 ? 'red' : 'green');
+            const cacEl = document.getElementById('cac');
+            cacEl.className = 'kpi ' + (cac > 50 ? 'red' : 'green');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            metrics.forEach((metric, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${metric.month}</td>
+                    <td>$${metric.mrr}</td>
+                    <td>${metric.newCustomers}</td>
+                    <td>${metric.churn}</td>
+                    <td>$${metric.expenses}</td>
+                    <td>$${metric.cash}</td>
+                    <td><button onclick="deleteEntry(${index})">Delete</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+            updateKPIs();
+        }
+
+        function deleteEntry(index) {
+            metrics.splice(index, 1);
+            saveMetrics();
+            renderTable();
+        }
+
+        document.getElementById('metrics-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const month = document.getElementById('month').value;
+            const mrr = parseFloat(document.getElementById('mrr').value);
+            const newCustomers = parseInt(document.getElementById('new-customers').value);
+            const churn = parseInt(document.getElementById('churn').value);
+            const expenses = parseFloat(document.getElementById('expenses').value);
+            const cash = parseFloat(document.getElementById('cash').value);
+
+            if (!month || isNaN(mrr) || isNaN(newCustomers) || isNaN(churn) || isNaN(expenses) || isNaN(cash)) {
+                document.getElementById('form-error').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('form-error').style.display = 'none';
+            metrics.push({ month, mrr, newCustomers, churn, expenses, cash });
+            saveMetrics();
+            renderTable();
+            document.getElementById('metrics-form').reset();
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>
